@@ -1,0 +1,27 @@
+name: update
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: python3 fetch.py
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - run: mkdir site && cp index.html privacy.html style.css trends.json site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
