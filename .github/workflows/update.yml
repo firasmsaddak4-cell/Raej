@@ -1,54 +1,59 @@
 name: Update Raej Website
 
 on:
-  schedule:
-    - cron: "17 * * * *"
-  push:
-  workflow_dispatch:
+schedule:
+- cron: "17 * * * *"
+push:
+branches:
+- main
+workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+contents: read
+pages: write
+id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+group: github-pages
+cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    environment:
-      name: github-pages
+environment:
+  name: github-pages
+  url: ${{ steps.deployment.outputs.page_url }}
 
-    steps:
-      - uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
+  - name: Set up Python
+    uses: actions/setup-python@v5
+    with:
+      python-version: "3.x"
 
-      - uses: actions/configure-pages@v5
-        id: pages
+  - name: Configure GitHub Pages
+    uses: actions/configure-pages@v5
+    id: pages
 
-      - name: Fetch trending topics
-        run: python3 fetch.py
-        env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
+  - name: Fetch trends and latest articles
+    run: python3 fetch.py
+    env:
+      SITE_URL: ${{ steps.pages.outputs.base_url }}
 
-      - name: Prepare website
-        run: |
-          mkdir -p site
-          cp index.html privacy.html style.css robots.txt sitemap.xml site/
-          if [ -f trends.json ]; then
-            cp trends.json site/
-          else
-            echo '[]' > site/trends.json
-          fi
+  - name: Prepare website
+    run: |
+      mkdir -p site
+      cp index.html privacy.html style.css robots.txt sitemap.xml site/
+      cp trends.json articles.json feed.xml site/
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
+  - name: Upload Pages artifact
+    uses: actions/upload-pages-artifact@v3
+    with:
+      path: site
 
-      - uses: actions/deploy-pages@v4
+  - name: Deploy website
+    id: deployment
+    uses: actions/deploy-pages@v4
